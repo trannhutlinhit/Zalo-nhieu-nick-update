@@ -15,6 +15,8 @@ Yêu cầu: Windows 10/11 64-bit, có sẵn Microsoft Edge. Không cần quyền
 - **Thêm nick:** bấm dấu **+** ở cột trái, mở Zalo trên điện thoại của nick đó và quét mã QR ngay trên màn hình, rồi bấm Đăng nhập. Làm lại cho từng nick.
 - **Tin nhắn:** app nhận tin từ lúc nick được thêm vào (kèm một ít tin gần đây Zalo còn giữ). Tin cũ hơn xem trên điện thoại.
 - **Tin mẫu:** gõ `/` trong ô chat để chèn nhanh.
+- **Tag trong nhóm:** gõ `@` rồi vài chữ của tên, chọn người trong danh sách thành viên. Người được tag nhận thông báo như khi tag trên Zalo.
+- **Danh bạ:** bấm biểu tượng hai người ở cột trái để xem bạn bè, nhóm của từng nick và nhắn tin trước cho người chưa từng nhắn.
 - **Đăng xuất nick:** nick biến mất khỏi danh sách, lịch sử vẫn giữ. Quét QR lại đúng nick đó thì hiện lại.
 
 ## Cập nhật
