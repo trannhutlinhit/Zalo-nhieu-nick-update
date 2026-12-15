@@ -13,7 +13,7 @@ Yêu cầu: Windows 10/11 64-bit, có sẵn Microsoft Edge. Không cần quyền
 ## Dùng
 
 - **Thêm nick:** bấm dấu **+** ở cột trái, mở Zalo trên điện thoại của nick đó và quét mã QR ngay trên màn hình, rồi bấm Đăng nhập. Làm lại cho từng nick.
-- **Đồng bộ tin cũ:** đăng nhập xong, Zalo trên điện thoại hỏi đồng bộ tin nhắn, bấm **Đồng ý** để chuyển lịch sử chat 14 ngày gần nhất sang app. Muốn đồng bộ lại: nút **⋯** của nick → *Đồng bộ tin nhắn từ điện thoại*.
+- **Tin nhắn:** app nhận tin từ lúc nick được thêm vào (kèm một ít tin gần đây Zalo còn giữ). Tin cũ hơn xem trên điện thoại.
 - **Tin mẫu:** gõ `/` trong ô chat để chèn nhanh.
 - **Đăng xuất nick:** nick biến mất khỏi danh sách, lịch sử vẫn giữ. Quét QR lại đúng nick đó thì hiện lại.
 
