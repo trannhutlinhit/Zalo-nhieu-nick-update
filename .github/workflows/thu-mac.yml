@@ -1,0 +1,112 @@
+name: Chạy thử bản macOS
+
+# Tệp này nằm ở repo công khai trannhutlinhit/Zalo-nhieu-nick-update (.github/workflows/thu-mac.yml);
+# bản gốc giữ ở repo MultiChat: cai-dat/repo-cap-nhat/thu-mac.yml.
+# Repo công khai được chạy máy Mac của GitHub miễn phí. Workflow KHÔNG có mã nguồn: chỉ tải MultiChat-mac.zip
+# đã đăng (dựng trên máy Windows bằng scripts/phat-hanh.mjs), giải nén như Mac thật rồi chạy thử bằng dữ liệu giả
+# trên cả Mac chip Apple lẫn Mac chip Intel.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag của Release có MultiChat-mac.zip, ví dụ v1.2.18'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  thu:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - may: chip Apple
+            runs-on: macos-latest
+            kien: arm64
+          - may: chip Intel
+            runs-on: macos-15-intel
+            kien: x86_64
+    name: Mac ${{ matrix.may }}
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Tải MultiChat-mac.zip
+        run: |
+          for i in $(seq 1 30); do
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern MultiChat-mac.zip --clobber && break
+            sleep 10
+          done
+          test -f MultiChat-mac.zip || { echo "::error::Release $TAG không có MultiChat-mac.zip"; exit 1; }
+          ls -l MultiChat-mac.zip
+
+      - name: Giải nén như bấm đúp trong Finder
+        run: |
+          set -e
+          ditto -x -k MultiChat-mac.zip ra
+          ls -la ra ra/MultiChat.app/Contents
+          ls -la ra/MultiChat.app/Contents/MacOS
+          test -x ra/MultiChat.app/Contents/MacOS/MultiChat || { echo "::error::Tệp chạy mất quyền chạy"; exit 1; }
+
+      - name: Kiểm tra gói và chữ ký
+        run: |
+          set -e
+          app=ra/MultiChat.app
+          uname -m
+          kien=$(lipo -archs "$app/Contents/MacOS/MultiChat"); echo "Kiến trúc trong gói: $kien"
+          case "$kien" in *arm64*) ;; *) echo "::error::Thiếu arm64"; exit 1;; esac
+          case "$kien" in *x86_64*) ;; *) echo "::error::Thiếu x86_64"; exit 1;; esac
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv --verbose=2 "$app" 2>&1 | grep -E "Identifier|Format|Signature|CodeDirectory"
+          plutil -lint "$app/Contents/Info.plist"
+          v=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+          echo "PHIEN_BAN=$v" >> "$GITHUB_ENV"
+          echo "Phiên bản trong gói: $v"
+          echo "Gatekeeper (app chưa công chứng nên bị từ chối là bình thường, khách bấm \"Vẫn mở\"):"
+          spctl --assess --type execute -vv "$app" || true
+
+      - name: Chạy thử bằng dữ liệu giả
+        timeout-minutes: 5
+        run: |
+          set -e
+          bin=ra/MultiChat.app/Contents/MacOS/MultiChat
+          "$bin" --gia --khong-mo --cong=8931 > chay-thu.log 2>&1 &
+          pid=$!
+          tt=""
+          for i in $(seq 1 60); do sleep 1; tt=$(curl -fs http://127.0.0.1:8931/api/thong-tin) && break; done
+          echo "$tt"
+          nick=$(curl -fs http://127.0.0.1:8931/api/nick || true)
+          echo "Nick giả: $nick" | cut -c1-300
+          trang=$(curl -fs http://127.0.0.1:8931/ || true)
+          kill $pid || true
+          cat chay-thu.log
+          echo "$tt" | grep -q "\"phienBan\":\"$PHIEN_BAN\"" || { echo "::error::App không chạy hoặc sai phiên bản"; exit 1; }
+          echo "$nick" | grep -q '"id"' || { echo "::error::Không có nick giả"; exit 1; }
+          echo "$trang" | grep -q "<span id=\"phien-ban\">$PHIEN_BAN</span>" || { echo "::error::Giao diện sai phiên bản"; exit 1; }
+          du="$HOME/Library/Application Support/MultiChat"
+          ls -la "$du" "$du/chay-thu" || true
+          test -f "$du/chay-thu/zalo.db" || { echo "::error::Không thấy dữ liệu ở $du"; exit 1; }
+          test ! -e ra/MultiChat.app/Contents/MacOS/du-lieu || { echo "::error::App ghi dữ liệu vào trong MultiChat.app"; exit 1; }
+          codesign --verify --deep --strict ra/MultiChat.app
+          echo "Chạy tốt trên $(uname -m): dữ liệu ở $du, chữ ký còn nguyên"
+
+      - name: Mở bằng open (như bấm đúp), cửa sổ Chrome phải nối vào
+        timeout-minutes: 5
+        run: |
+          ls -d /Applications/*Chrome*.app /Applications/*Edge*.app 2>/dev/null || true
+          open ra/MultiChat.app --args --gia --cong=8933
+          tt=""
+          for i in $(seq 1 60); do
+            sleep 1
+            tt=$(curl -fs http://127.0.0.1:8933/api/thong-tin || true)
+            echo "$tt" | grep -q '"soCuaSo":[1-9]' && break
+          done
+          echo "$tt"
+          tail -30 "$HOME/Library/Application Support/MultiChat/nhat-ky.txt" 2>/dev/null || true
+          pkill -f MultiChat.app || true
+          echo "$tt" | grep -q '"soCuaSo":[1-9]' || { echo "::error::Mở bằng open nhưng cửa sổ chat không nối vào"; exit 1; }
